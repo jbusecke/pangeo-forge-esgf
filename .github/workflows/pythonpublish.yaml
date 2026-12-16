@@ -20,11 +20,26 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install setuptools setuptools-scm build twine
-      - name: Build and publish
-        env:
-          TWINE_USERNAME: "__token__"
-          TWINE_PASSWORD: ${{ secrets.PYPI_TOKEN }}
+      - name: Build
         run: |
           python -m build
           twine check dist/*
-          twine upload dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: releases
+          path: dist
+
+  publish:
+    needs: build-artifacts
+    if: github.repository == 'jbusecke/pangeo-forge-esgf'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: releases
+          path: dist
+      - name: Publish package to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
